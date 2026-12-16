@@ -1,0 +1,128 @@
+{
+  "id": "switch",
+  "name": "VMusic 微音乐",
+  "version": "0.9.0",
+  "description": "免登录的网易云曲库与多音源网关。内置 GDStudio、酷我与酷狗音源，B 站兜底；播放前逐个校验直链并自动切换；首页聚合各平台排行榜与每日歌单，并支持本地歌单。",
+  "author": "ypm-plugin-switch",
+  "repository": "https://github.com/harvey58/VMusic-gateway",
+  "icon": "icon.png",
+  "minAppVersion": "3.0.0",
+  "main": "index.js",
+  "playback": "stream",
+  "permissions": {
+    "network": [
+      "interfacepc.music.163.com",
+      "music-api.gdstudio.xyz",
+      "*.music.126.net",
+      "search.kuwo.cn",
+      "bd-api.kuwo.cn",
+      "mobi.kuwo.cn",
+      "*.kuwo.cn",
+      "u.y.qq.com",
+      "c.y.qq.com",
+      "qpic.y.qq.com",
+      "y.gtimg.cn",
+      "api.bilibili.com",
+      "*.bilibili.com",
+      "*.hdslb.com",
+      "*.bilivideo.com",
+      "*.bilivideo.cn",
+      "*.szbdyd.com",
+      "*.akamaized.net",
+      "*.kugou.com"
+    ]
+  },
+  "settings": [
+    {
+      "key": "quality",
+      "label": "音质",
+      "type": "select",
+      "default": "",
+      "help": "优先使用所选音质，不可用时自动降低",
+      "options": [
+        {
+          "value": "",
+          "label": "跟随播放器"
+        },
+        {
+          "value": "standard",
+          "label": "标准 (128k)"
+        },
+        {
+          "value": "high",
+          "label": "高音质 (320k)"
+        },
+        {
+          "value": "lossless",
+          "label": "无损 (FLAC，可用时)"
+        }
+      ]
+    },
+    {
+      "key": "prefer",
+      "label": "优先音源",
+      "type": "select",
+      "default": "auto",
+      "help": "网关按此顺序尝试音源，失败的会被自动跳过",
+      "options": [
+        {
+          "value": "auto",
+          "label": "自动"
+        },
+        {
+          "value": "gdstudio",
+          "label": "GDStudio 优先"
+        },
+        {
+          "value": "kuwo",
+          "label": "酷我优先"
+        }
+      ]
+    },
+    {
+      "key": "skipVerify",
+      "label": "跳过播放前校验",
+      "type": "boolean",
+      "help": "默认会先探测直链是否真的可播；打开后直接采信音源返回值，可能遇到失效链接"
+    },
+    {
+      "key": "disableGdstudio",
+      "label": "停用 GDStudio 音源",
+      "type": "boolean",
+      "help": "停用后依次使用酷我、酷狗与哔哩哔哩音源"
+    },
+    {
+      "key": "disableKuwo",
+      "label": "停用酷我音源",
+      "type": "boolean",
+      "help": "停用后依次使用 GDStudio、酷狗与哔哩哔哩音源"
+    },
+    {
+      "key": "mineOnly",
+      "label": "专辑页只包含我的歌单",
+      "type": "boolean",
+      "help": "打开后，音乐库「专辑」只归类「我喜欢的音乐」和你自建的歌单；关闭时还包括收藏的网易云歌单（曲目需要现拉，专辑可能很多）。",
+      "default": true
+    },
+    {
+      "key": "github",
+      "label": "GitHub 项目地址（欢迎 Star 支持）",
+      "type": "text",
+      "default": "https://github.com/harvey58/VMusic-gateway",
+      "link": "https://github.com/harvey58/VMusic-gateway",
+      "help": "如果这个插件对你有用，欢迎到 GitHub 点个 Star ⭐ 支持作者"
+    }
+  ],
+  "navigation": [
+    {
+      "builtin": "home"
+    },
+    {
+      "builtin": "liked"
+    },
+    {
+      "title": "音源网关",
+      "page": "sources"
+    }
+  ]
+}
