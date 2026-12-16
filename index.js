@@ -8,7 +8,7 @@ import { isKuwoTrackId } from "./catalog/kuwo.js";
 import { isQqTrackId } from "./catalog/qq.js";
 import { qualityLabel } from "./gateway/quality.js";
 import { resolveStream, trackForGateway } from "./gateway/index.js";
-import { browseSources, runSelfTest } from "./gateway/selftest.js";
+import { browseSources } from "./gateway/selftest.js";
 import { kugouHash } from "./gateway/sources/kugou.js";
 import { resolveMv, bvidOf } from "./mv.js";
 
@@ -109,14 +109,4 @@ export async function menuAction({ id: action, track, playlist } = {}) {
       bitRate: stream.bitRate || "?",
     }),
   };
-}
-
-export async function testConnection() {
-  const results = await runSelfTest();
-  if (!results.length) throw Object.assign(new Error(t("没有启用的音源")), { code: "setup" });
-  const failed = results.filter((result) => !result.ok);
-  if (failed.length) {
-    throw new Error(t("{count} 个音源不可用", { count: failed.length }));
-  }
-  return t("{count} 个音源可用", { count: results.length });
 }

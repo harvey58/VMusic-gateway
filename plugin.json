@@ -5,6 +5,7 @@
   "description": "免登录的网易云曲库与多音源网关。内置 GDStudio、酷我与酷狗音源，B 站兜底；播放前逐个校验直链并自动切换；首页聚合各平台排行榜与每日歌单，并支持本地歌单。",
   "author": "ypm-plugin-switch",
   "repository": "https://github.com/harvey58/VMusic-gateway",
+  "autoUpdate": true,
   "icon": "icon.png",
   "minAppVersion": "3.0.0",
   "main": "index.js",
@@ -103,14 +104,6 @@
       "type": "boolean",
       "help": "打开后，音乐库「专辑」只归类「我喜欢的音乐」和你自建的歌单；关闭时还包括收藏的网易云歌单（曲目需要现拉，专辑可能很多）。",
       "default": true
-    },
-    {
-      "key": "github",
-      "label": "GitHub 项目地址（欢迎 Star 支持）",
-      "type": "text",
-      "default": "https://github.com/harvey58/VMusic-gateway",
-      "link": "https://github.com/harvey58/VMusic-gateway",
-      "help": "如果这个插件对你有用，欢迎到 GitHub 点个 Star ⭐ 支持作者"
     }
   ],
   "navigation": [
