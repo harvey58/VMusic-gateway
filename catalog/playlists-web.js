@@ -16,7 +16,7 @@ import {
   kugouPlaylistDetail,
 } from "./kugou.js";
 
-const DAILY_KEY = "dailyPlaylists";
+const DAILY_KEY = "dailyPlaylists2";
 
 export function isWebPlaylistId(value) {
   const id = String(value ?? "");

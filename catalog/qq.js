@@ -417,7 +417,7 @@ export function isQqPlaylistId(value) {
 function playlistCover(value) {
   return decode(value)
     .replace(/^http:\/\//i, "https://")
-    .replace(/\/300(\?|$)/, "/400$1");
+    .replace(/\/300(\?|$)/, "/600$1");
 }
 
 export async function qqPlaylistCards({ category = "全部", offset = 0, limit = 10 } = {}) {
