@@ -16,7 +16,7 @@ import {
   kugouPlaylistDetail,
 } from "./kugou.js";
 
-const DAILY_KEY = "dailyPlaylists2";
+const DAILY_KEY = "dailyPlaylists3";
 
 export function isWebPlaylistId(value) {
   const id = String(value ?? "");
@@ -67,9 +67,9 @@ export async function dailyPlaylistCards() {
   if (cached && cached.date === today && cached.cards) return cached.cards;
   const day = dayIndex();
   const [qq, kuwo, kugou] = await Promise.allSettled([
-    qqPlaylistCards({ category: "全部", offset: (day % 20) * 6, limit: 6 }),
-    kuwoPlaylistCards({ page: (day % 10) + 1, limit: 6 }),
-    kugouPlaylistCards({ page: (day % 10) + 1, limit: 6 }),
+    qqPlaylistCards({ category: "全部", offset: (day % 20) * 10, limit: 10 }),
+    kuwoPlaylistCards({ page: (day % 10) + 1, limit: 10 }),
+    kugouPlaylistCards({ page: (day % 10) + 1, limit: 10 }),
   ]);
   for (const [name, result] of [["qq", qq], ["kuwo", kuwo], ["kugou", kugou]]) {
     if (result.status === "rejected") {

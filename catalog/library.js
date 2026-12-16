@@ -108,7 +108,7 @@ export async function hotSearches() {
 export async function home() {
   // 每日歌单按日期缓存，平台接口失败不影响首页其余部分。
   const [recommended, newest, charts, daily] = await Promise.all([
-    api("/api/personalized/playlist", { limit: 12, total: true, n: 1000 }),
+    api("/api/personalized/playlist", { limit: 20, total: true, n: 1000 }),
     api("/api/personalized/newsong", { limit: 12 }).catch(() => null),
     chartCards().catch((error) => {
       console.warn("[switch] chart cards failed:", error?.message || error);
@@ -121,8 +121,8 @@ export async function home() {
   if (tracks.length) sections.push({ title: t("推荐新歌"), style: "songs", tracks });
   // 各平台排行榜放在首页靠前的位置，标题已带平台名（如「网易云飙升榜」）。
   if (charts.length) sections.push({ title: t("排行榜"), style: "shelf", playlists: charts });
-  // 每日歌单：网易云个性化 + QQ / 酷我 / 酷狗 按天轮换的推荐，各 6 张。
-  const netease = (recommended.result || []).slice(0, 6).map((value) => model.playlist(value));
+  // 每日歌单：网易云个性化 + QQ / 酷我 / 酷狗 按天轮换的推荐，各 10 张。
+  const netease = (recommended.result || []).slice(0, 10).map((value) => model.playlist(value));
   if (netease.length) sections.push({ title: t("网易云每日歌单"), style: "shelf", playlists: netease });
   if (daily.qq?.length) sections.push({ title: t("QQ音乐每日歌单"), style: "shelf", playlists: daily.qq });
   if (daily.kuwo?.length) sections.push({ title: t("酷我每日歌单"), style: "shelf", playlists: daily.kuwo });
