@@ -1,13 +1,11 @@
-// 网易云「每日热评」：匿名首页接口里的 NEW_HOT_COMMENT 区块（“热评歌曲”）。
-// 每个自然日只有一条，按本地日期缓存一天，首页卡片与详情页共用同一份数据。
-import { api, fail } from "./client.js";
+// 云村热评：匿名首页接口的 HOMEPAGE_BLOCK_NEW_HOT_COMMENT 区块。
+// cursor 指定该区块时一次返回 6 条「云村星评馆」热评，按本地日期缓存一天。
+import { api } from "./client.js";
 import * as model from "./models.js";
-import { t } from "../i18n.js";
 
-const KEY = "dailyHotComment";
+const KEY = "dailyHotComments";
 const BLOCK = "HOMEPAGE_BLOCK_NEW_HOT_COMMENT";
-const CARD_ID = "hotcomment:daily";
-const QUOTE_MAX = 42;
+const LIMIT = 6;
 
 const dayKey = () => {
   const now = new Date();
@@ -21,8 +19,7 @@ function fromStore() {
   const raw = host.storage.get(KEY);
   if (!raw || typeof raw !== "object") return null;
   if (String(raw.day || "") !== dayKey()) return null;
-  if (!raw.comment || !raw.track?.id) return null;
-  return raw;
+  return Array.isArray(raw.comments) && raw.comments.length ? raw : null;
 }
 
 function remember(value) {
@@ -35,23 +32,27 @@ function remember(value) {
   return value;
 }
 
-async function fetchDaily() {
-  const data = await api("/api/homepage/block/page", { refresh: false, cursor: "" });
-  const block = (data?.data?.blocks || []).find((item) => item.blockCode === BLOCK);
-  const creative = block?.creatives?.[0];
+function mapCreative(creative) {
   const resource = creative?.resources?.[0] || {};
   const ext = resource.resourceExtInfo || {};
-  const comment = String(creative?.uiElement?.mainTitle?.titleDesc || "").trim();
+  // 正文在 uiElement 里，偶尔带换行；压成一行更适合首页侧栏。
+  const text = String(creative?.uiElement?.mainTitle?.titleDesc || "").replace(/\s+/g, " ").trim();
   const song = ext.songData;
-  if (!comment || !song?.id) return null;
-  const track = model.track(song);
-  if (!track?.id) return null;
-  return remember({
-    day: dayKey(),
-    comment,
+  if (!text || !song?.id) return null;
+  return {
+    text,
     user: String(ext.users?.[0]?.nickname || ""),
-    track,
-  });
+    track: model.track(song),
+  };
+}
+
+async function fetchComments() {
+  const cursor = JSON.stringify({ offset: 0, blockCodeOrderList: [BLOCK], refresh: true });
+  const data = await api("/api/homepage/block/page", { cursor });
+  const block = (data?.data?.blocks || []).find((item) => item.blockCode === BLOCK);
+  const comments = (block?.creatives || []).map(mapCreative).filter(Boolean).slice(0, LIMIT);
+  if (!comments.length) return null;
+  return remember({ day: dayKey(), comments });
 }
 
 async function daily() {
@@ -59,58 +60,15 @@ async function daily() {
   const cached = fromStore();
   if (cached) return (current = cached);
   try {
-    return await fetchDaily();
+    return await fetchComments();
   } catch (error) {
-    console.warn("[switch] daily hot comment failed:", error?.message || error);
+    console.warn("[switch] daily hot comments failed:", error?.message || error);
     return null;
   }
 }
 
-const short = (value, max) => {
-  const chars = Array.from(String(value || "").replace(/\s+/g, " ").trim());
-  return chars.length > max ? `${chars.slice(0, max).join("")}…` : chars.join("");
-};
-
-const songLine = (track) => {
-  const artists = (track.artists || []).map((artist) => artist?.name).filter(Boolean).join("、");
-  return [track.name, artists].filter(Boolean).join(" - ");
-};
-
-function card(value) {
-  const track = value.track;
-  return {
-    id: CARD_ID,
-    // 卡片标题就是热评本身，过长的在宿主里两行截断。
-    name: short(value.comment, QUOTE_MAX),
-    imageUrl: track.album?.imageUrl || "",
-    description: [value.comment, value.user ? `—— ${value.user}` : "", t("网易云每日热评")].filter(Boolean).join("\n"),
-    owner: t("网易云音乐"),
-    subtitle: songLine(track),
-    trackCount: 1,
-    plays: 0,
-    mine: false,
-    saved: false,
-    fixed: true,
-  };
-}
-
-export function isDailyHotCommentId(value) {
-  return String(value ?? "") === CARD_ID;
-}
-
-/** 首页「每日热评」卡片；接口失败或当天没有内容时返回 null，不影响首页其余部分。 */
-export async function dailyHotCommentCard() {
+/** 首页侧栏的 6 条云村热评：评论正文、用户昵称与对应歌曲；失败时返回空数组。 */
+export async function hotComments() {
   const value = await daily();
-  return value ? card(value) : null;
-}
-
-/** 点开卡片后的详情：一条热评 + 它对应的歌曲。 */
-export async function dailyHotCommentPlaylist() {
-  const value = await daily();
-  if (!value) fail("unavailable", "每日热评暂不可用");
-  return {
-    ...card(value),
-    owner: value.user ? `${t("网易云音乐")} · ${value.user}` : t("网易云音乐"),
-    tracks: [value.track],
-  };
+  return value ? value.comments : [];
 }

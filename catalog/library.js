@@ -10,7 +10,7 @@ import { artistNameOf, isArtistLink } from "./links.js";
 import { artistsOverlap, normalizeName } from "../gateway/match.js";
 import { t } from "../i18n.js";
 import { dailyPlaylistCards, discoverPlaylists, isWebPlaylistId, webPlaylistDetail } from "./playlists-web.js";
-import { dailyHotCommentCard, dailyHotCommentPlaylist, isDailyHotCommentId } from "./daily-comment.js";
+import { hotComments } from "./daily-comment.js";
 
 const PAGE = 50;
 const offsetOf = (value) => Math.max(0, Math.floor(Number(value) || 0));
@@ -109,7 +109,7 @@ export async function hotSearches() {
 
 export async function home() {
   // 每日歌单按日期缓存，平台接口失败不影响首页其余部分。
-  const [recommended, newest, charts, daily, hotComment] = await Promise.all([
+  const [recommended, newest, charts, daily, comments] = await Promise.all([
     api("/api/personalized/playlist", { limit: 20, total: true, n: 1000 }),
     api("/api/personalized/newsong", { limit: 12 }).catch(() => null),
     chartCards().catch((error) => {
@@ -117,14 +117,14 @@ export async function home() {
       return [];
     }),
     dailyPlaylistCards().catch(() => ({ qq: [], kuwo: [], kugou: [] })),
-    dailyHotCommentCard().catch((error) => {
-      console.warn("[switch] daily hot comment failed:", error?.message || error);
-      return null;
+    hotComments().catch((error) => {
+      console.warn("[switch] daily hot comments failed:", error?.message || error);
+      return [];
     }),
   ]);
   const sections = [];
-  // 网易云每日热评：每天一条，卡片本身就是评论，点开可以听对应的歌。
-  if (hotComment) sections.push({ title: t("网易云每日热评"), style: "shelf", playlists: [hotComment] });
+  // 云村热评：宿主的首页问候语右侧会把这些评论排成侧栏，歌名可直接点播。
+  if (comments.length) sections.push({ title: t("云村热评"), style: "quotes", comments });
   const tracks = (newest?.result || []).map((value) => model.track(value.song || value)).filter((value) => value.id);
   if (tracks.length) sections.push({ title: t("推荐新歌"), style: "songs", tracks });
   // 各平台排行榜放在首页靠前的位置，标题已带平台名（如「网易云飙升榜」）。
@@ -185,8 +185,6 @@ async function playlistDetail(value) {
 }
 
 export async function playlist({ id: value }) {
-  // 首页「每日热评」卡片：一条评论 + 它对应的歌曲。
-  if (isDailyHotCommentId(value)) return dailyHotCommentPlaylist();
   // 跨平台歌单（QQ / 酷我 / 酷狗）走各自的匿名详情接口。
   if (isWebPlaylistId(value)) return webPlaylistDetail(value);
   // 首页跨平台排行榜卡片：chart:<平台>:<榜单 id>。
