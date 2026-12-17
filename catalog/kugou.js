@@ -6,11 +6,14 @@ import { t } from "../i18n.js";
 
 const LIST = "https://m.kugou.com/plist/index&json=true";
 const SONGS = "http://mobilecdn.kugou.com/api/v3/special/song";
+const LYRIC_SEARCH = "https://krcs.kugou.com/search";
+const LYRIC_DOWNLOAD = "https://lyrics.kugou.com/download";
 const META_KEY = "kgPlaylists";
 const TRACK_KEY = "kugouTracks";
 const TRACK_LIMIT = 300;
 const PREFIX = "kgpl:";
 const HEADERS = { Referer: "https://m.kugou.com/" };
+const LYRIC_HEADERS = { Referer: "https://www.kugou.com/" };
 const pageUrl = (base, page) => `${base}${base.includes("?") ? "&" : "?"}page=${page}`;
 
 const text = (value) => String(value == null ? "" : value).trim();
@@ -21,6 +24,51 @@ const cover = (value) => text(value)
 
 export function isKugouPlaylistId(value) {
   return /^kgpl:\d+$/.test(String(value ?? ""));
+}
+
+export function isKugouTrackId(value) {
+  return /^kugou:[0-9A-Fa-f]{32}$/.test(String(value ?? ""));
+}
+
+function decodeLyric(value) {
+  const out = text(value);
+  if (!out || out.includes("[") || typeof atob !== "function") return out;
+  try {
+    const binary = atob(out);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    return new TextDecoder("utf-8").decode(bytes);
+  } catch (_) {
+    // 不是 base64 就原样返回。
+    return out;
+  }
+}
+
+/**
+ * 酷狗官方歌词：先按 hash 找候选（krcs），再按 id + accesskey 下载 LRC。
+ * 下载回来的 content 是 UTF-8 LRC 的 base64，需要自己解码。
+ */
+export async function kugouLyrics(value) {
+  const hash = text(value).replace(/^kugou:/i, "").toUpperCase();
+  if (!/^[0-9A-F]{32}$/.test(hash)) return { lrc: "", translation: "" };
+  try {
+    const found = await getJson(
+      `${LYRIC_SEARCH}?ver=1&man=yes&client=mobi&keyword=&duration=&hash=${hash}`,
+      { headers: LYRIC_HEADERS, timeout: 8000, retries: 0 },
+    );
+    const candidate = (found?.candidates || [])[0];
+    if (!candidate?.id || !candidate?.accesskey) return { lrc: "", translation: "" };
+    const data = await getJson(
+      `${LYRIC_DOWNLOAD}?ver=1&client=pc&id=${encodeURIComponent(candidate.id)}`
+        + `&accesskey=${encodeURIComponent(candidate.accesskey)}&fmt=lrc&charset=utf8`,
+      { headers: LYRIC_HEADERS, timeout: 8000, retries: 0 },
+    );
+    const lrc = decodeLyric(data?.content);
+    return lrc ? { lrc, translation: "" } : { lrc: "", translation: "" };
+  } catch (error) {
+    console.warn("[switch] kugou lyric failed:", error?.message || error);
+    return { lrc: "", translation: "" };
+  }
 }
 
 // 歌单标题只有列表接口给，详情接口没有；列表看到过的记下来，重启后仍能显示。

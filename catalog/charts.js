@@ -18,6 +18,7 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/
 const QQ_TOP = "https://c.y.qq.com/v8/fcg-bin/fcg_v8_toplist_cp.fcg";
 // 酷狗的 mobilecdn HTTPS 证书与 CDN 不匹配，必须走 HTTP；其余接口都是 HTTPS。
 const KUGOU_RANK_LIST = "http://mobilecdn.kugou.com/api/v3/rank/list";
+const KUGOU_RANK_INFO = "http://mobilecdn.kugou.com/api/v3/rank/info";
 const KUGOU_RANK_SONG = "http://mobilecdn.kugou.com/api/v3/rank/song";
 const BILI_RANKING = "https://api.bilibili.com/x/web-interface/ranking/v2";
 
@@ -282,16 +283,28 @@ async function kugouCards() {
     console.warn("[switch] kugou rank list failed:", error?.message || error);
   }
   const byRank = new Map(list.map((item) => [String(item.rankid), item]));
-  return KUGOU_CHARTS.map((chart) => {
-    const raw = byRank.get(chart.rankid) || {};
+  return Promise.all(KUGOU_CHARTS.map(async (chart) => {
+    let raw = byRank.get(chart.rankid);
+    // 榜单列表接口只返回一部分榜（视频号热歌榜不在其中），缺封面时单独查一次详情。
+    if (!raw || !(raw.img_cover || raw.imgurl)) {
+      try {
+        const info = await remote(
+          `${KUGOU_RANK_INFO}?rankid=${encodeURIComponent(chart.rankid)}&plat=0&version=8000`,
+          { Referer: "https://www.kugou.com/" },
+        );
+        raw = { ...(raw || {}), ...(info?.data || {}) };
+      } catch (error) {
+        console.warn("[switch] kugou rank info failed:", error?.message || error);
+      }
+    }
     return card(
       `kugou:${chart.rankid}`,
       chart.name,
-      raw.img_cover || raw.imgurl || "",
+      raw?.img_cover || raw?.imgurl || "",
       100,
       "酷狗音乐",
     );
-  });
+  }));
 }
 
 async function kugouDetail(rankid) {

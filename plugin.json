@@ -1,7 +1,7 @@
 {
   "id": "switch",
   "name": "VMusic 微音乐",
-  "version": "0.9.2",
+  "version": "0.9.3",
   "description": "免登录的网易云曲库与多音源网关。内置 GDStudio、酷我与酷狗音源，B 站兜底；播放前逐个校验直链并自动切换；首页聚合各平台排行榜与每日歌单，并支持本地歌单。",
   "author": "ypm-plugin-switch",
   "repository": "https://github.com/harvey58/VMusic-gateway",

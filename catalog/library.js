@@ -3,6 +3,7 @@ import { api, fail, id } from "./client.js";
 import * as model from "./models.js";
 import { containsOriginalArtist, coverOnlyHint, forgetFallbackQuery, hasRelevantTrack, isFallbackQuery, isKuwoAlbumId, isKuwoTrackId, kuwoAlbumDetail, kuwoLyrics, rememberFallbackQuery, searchKuwoTracks } from "./kuwo.js";
 import { isQqAlbumId, isQqTrackId, qqAlbumDetail, qqAlbumsForArtist, qqArtist, qqLyrics } from "./qq.js";
+import { isKugouTrackId, kugouLyrics } from "./kugou.js";
 import { chartCards, chartPlaylist, isChartId } from "./charts.js";
 import { isPlaceholder, isUsable, kuwoFallback } from "./lyrics.js";
 import { artistNameOf, isArtistLink } from "./links.js";
@@ -309,8 +310,16 @@ export async function lyrics({ id: value }) {
   if (isQqTrackId(value)) return qqLyrics(value);
   // 酷我搜索兜底的曲目按 kw:<rid> 走酷我歌词接口。
   if (isKuwoTrackId(value)) return kuwoLyrics(value);
-  // 酷狗 / B 站曲目没有歌词接口：按缓存的歌名让酷我兜一层，取不到就显示暂无歌词。
-  if (/^(kugou:|bili:)/.test(String(value ?? ""))) {
+  // 酷狗曲目优先用酷狗自己的歌词（按 hash 精确取），取不到再按歌名去酷我兜底。
+  if (isKugouTrackId(value)) {
+    const own = await kugouLyrics(value);
+    if (isUsable(own.lrc)) return own;
+    const known = model.cachedMeta(value);
+    const fallback = known ? await kuwoFallback(known) : null;
+    return fallback && isUsable(fallback.lrc) ? fallback : { lrc: "", translation: "" };
+  }
+  // B 站曲目没有歌词接口：按缓存的歌名让酷我兜一层，取不到就显示暂无歌词。
+  if (/^bili:/.test(String(value ?? ""))) {
     const known = model.cachedMeta(value);
     const fallback = known ? await kuwoFallback(known) : null;
     return fallback && isUsable(fallback.lrc) ? fallback : { lrc: "", translation: "" };
